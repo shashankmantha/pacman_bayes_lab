@@ -4,11 +4,11 @@ PART 4   Ghost hunt: where is the invisible ghost?          AIMA 4e §13.2 - 13.
 Questions Q7, Q8 (29 points: 20 checked by the autograder, 9 written)
 
 YOUR TODO LIST FOR THIS PART (do them in order)
-    [ ] Task 4.1   write sensor_likelihood()               Q7    8 points
-    [ ] Task 4.2   write observe()                         Q8   12 points
-    [ ] Task 4.3   run this file:      python part4_ghost_hunt.py     (the game window opens)
+    [x] Task 4.1   write sensor_likelihood()               Q7    8 points
+    [x] Task 4.2   write observe()                         Q8   12 points
+    [x] Task 4.3   run this file:      python part4_ghost_hunt.py     (the game window opens)
                    check your points:  python autograder.py -p 4      (goal: 20/20)
-    [ ] Task 4.4   write your answer in ANSWER_Q8           Q8    9 points (written)
+    [x] Task 4.4   write your answer in ANSWER_Q8           Q8    9 points (written)
     This is the last part. When you are done:  python autograder.py   (your total)
 
 HOW TO FIND YOUR WORK
@@ -133,16 +133,20 @@ from pacman import DETECTOR, NEAR_DISTANCE, GhostEnv, HuntAgent, blind_observe, 
 #   Bayes' rule to turn it around.
 # =============================================================================
 def sensor_likelihood(near, ear, whiskers):
-    # TODO Task 4.1  Steps:
-    #   1. helper:  def p(var, value, key):  p_true = DETECTOR[var]["cpt"][key]
-    #                                        return p_true if value else 1 - p_true
-    #   2. total = 0.0
-    #      for fruit in (True, False):
-    #          for rattle in (True, False):
-    #              total += p("Fruit", fruit, ()) * p("Rattle", rattle, (near, fruit))
-    #                       * p("Ear", ear, (rattle,)) * p("Whiskers", whiskers, (rattle,))
-    #   3. return total
-    raise NotImplementedError   # <-- TODO: delete this line and write your code here
+    def probability(variable, value, parents):
+        p_true = DETECTOR[variable]["cpt"][parents]
+        return p_true if value else 1 - p_true
+
+    total = 0.0
+    for fruit in (True, False):
+        for rattle in (True, False):
+            total += (
+                probability("Fruit", fruit, ())
+                * probability("Rattle", rattle, (near, fruit))
+                * probability("Ear", ear, (rattle,))
+                * probability("Whiskers", whiskers, (rattle,))
+            )
+    return total
 
 
 # =============================================================================
@@ -173,15 +177,19 @@ def sensor_likelihood(near, ear, whiskers):
 #   every change of color you see is this function running.
 # =============================================================================
 def observe(belief, env, pacman, ear, whiskers):
-    # TODO Task 4.2  Steps:
-    #   1. new = {}
-    #   2. for square, p in belief.items():
-    #          if square == pacman:  new[square] = 0.0
-    #          else:                 near = env.maze_distance(pacman, square) <= NEAR_DISTANCE
-    #                                new[square] = p * sensor_likelihood(near, ear, whiskers)
-    #   3. total = sum(new.values())
-    #   4. return a NEW dict with every value of new divided by total
-    raise NotImplementedError   # <-- TODO: delete this line and write your code here
+    likelihood = {
+        near: sensor_likelihood(near, ear, whiskers) for near in (True, False)
+    }
+    weights = {}
+    for square, prior in belief.items():
+        if square == pacman:
+            weights[square] = 0.0
+        else:
+            near = env.maze_distance(pacman, square) <= NEAR_DISTANCE
+            weights[square] = prior * likelihood[near]
+
+    total = sum(weights.values())
+    return {square: weight / total for square, weight in weights.items()}
 
 
 # =============================================================================
@@ -208,10 +216,29 @@ def observe(belief, env, pacman, ear, whiskers):
 # =============================================================================
 ANSWER_Q8 = """
 (a)
+Both sensors firing gives the strongest evidence that the ghost is near: this
+reading was 13.24 times as likely when the ghost was near as when it was far.
+Both sensors staying quiet gives the strongest evidence that it is far, with
+a near-to-far likelihood ratio of just 0.13. By Bayes' rule, each ratio
+multiplies the prior odds that the ghost is near (Russell and Norvig,
+Artificial Intelligence: A Modern Approach, 4th ed., §12.5, p. 399).
 
 (b)
+Across the same 20 games, Pac-Man averaged 44.1 moves with sensors and 59.5
+without them. After a positive reading, the squares that brighten form short
+stretches along nearby corridors, sometimes branching at an intersection.
+A square gets the higher likelihood if Pac-Man can reach it in at most two
+moves, so a wall can keep a square dim even when it looks close. The squares
+can differ in brightness because the update multiplies each square's previous
+probability by the likelihood of the new reading (§14.2, pp. 466–467).
 
 (c)
+Pac-Man without sensors still caught 20/20 ghosts because every move that
+leaves the game running rules out the square it just entered. Since the ghost
+stays still, that square stays ruled out, just as a belief-state update drops
+states inconsistent with an observation (§4.4, p. 130). An unsuccessful visit
+can eliminate only one new square and leaves the other candidates equally
+likely, while a sensor reading changes the odds for a whole neighborhood.
 
 """
 

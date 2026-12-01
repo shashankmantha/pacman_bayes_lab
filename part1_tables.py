@@ -4,9 +4,9 @@ PART 1   Probability tables                               AIMA 4e §12.2 - 12.3
 Questions Q1, Q2 (16 points)
 
 YOUR TODO LIST FOR THIS PART (do them in order)
-    [ ] Task 1.1   write normalize()                       Q1    6 points
-    [ ] Task 1.2   write conditional()                     Q2   10 points
-    [ ] Task 1.3   run this file:      python part1_tables.py
+    [x] Task 1.1   write normalize()                       Q1    6 points
+    [x] Task 1.2   write conditional()                     Q2   10 points
+    [x] Task 1.3   run this file:      python part1_tables.py
                    check your points:  python autograder.py -p 1      (goal: 16/16)
 
 HOW TO FIND YOUR WORK
@@ -123,7 +123,8 @@ def normalize(dist):
     #   1. total = the sum of all values in dist           (hint: sum(dist.values()))
     #   2. build a NEW dict: same keys, each value / total (hint: {k: ... for k, v in dist.items()})
     #   3. return the new dict
-    raise NotImplementedError   # <-- TODO: delete this line and write your code here
+    total = sum(dist.values())
+    return {key: value / total for key, value in dist.items()}
 
 
 # =============================================================================
@@ -175,7 +176,15 @@ def conditional(variables, joint, query, evidence):
     #          (the row's value for var is row[variables.index(var)])
     #   5.     totals[row[q]] = totals.get(row[q], 0.0) + p
     #   6. return normalize(totals)
-    raise NotImplementedError   # <-- TODO: delete this line and write your code here
+    q = variables.index(query)
+    totals = {}
+    for row, p in joint.items():
+        # Keep the row only if it agrees with every piece of evidence.
+        if any(row[variables.index(var)] != value for var, value in evidence.items()):
+            continue
+        # Add it to the total for this row's value of the query variable (marginalizing the rest).
+        totals[row[q]] = totals.get(row[q], 0.0) + p
+    return normalize(totals)
 
 
 # =============================================================================

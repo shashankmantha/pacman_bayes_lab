@@ -148,17 +148,22 @@ def node_probability(net, var, value, assignment):
     # TODO Task 2.1  Steps:
     #   1. key = a tuple of assignment[parent] for each parent in net[var]["parents"]
     #      (hint: tuple(assignment[parent] for parent in net[var]["parents"]))
+    key = tuple(assignment[parent] for parent in net[var]["parents"])
     #   2. p_true = net[var]["cpt"][key]
+    p_true = net[var]["cpt"][key]
     #   3. return p_true if value is True, otherwise 1 - p_true
-    raise NotImplementedError   # <-- TODO: delete this line and write your code here
+    return p_true if value is True else 1 - p_true
 
 
 def joint_probability(net, assignment):
     # TODO Task 2.2  Steps:
     #   1. p = 1.0
+    p = 1.0
     #   2. for var in net:  multiply p by node_probability(net, var, assignment[var], assignment)
+    for var in net:
+        p *= node_probability(net, var, assignment[var], assignment)
     #   3. return p
-    raise NotImplementedError   # <-- TODO: delete this line and write your code here
+    return p
 
 
 # =============================================================================
@@ -187,7 +192,7 @@ def count_parameters(net):
     # TODO Task 2.3  Steps:
     #   1. for every var in net: k = len(net[var]["parents"]), and that variable needs 2 ** k numbers
     #   2. return the sum of those numbers over all variables
-    raise NotImplementedError   # <-- TODO: delete this line and write your code here
+    return sum(2 ** len(net[var]["parents"]) for var in net)
 
 
 # =============================================================================
@@ -210,13 +215,13 @@ def count_parameters(net):
 # (b) The demo prints P(Ear | Rattle) with and without also knowing Ghost, and
 #     P(Ear) with and without knowing Ghost. Which pair is equal and which is not?
 #     Explain why, using the idea of a "road" from Ghost to Ear through Rattle.
-#     (Roads, and when they are open or closed: guided lab section 13, lecture
+#     (Roads, and when we are open or closed: guided lab section 13, lecture
 #     slide 59.)
 # =============================================================================
 ANSWER_Q4 = """
-(a)
+(a) Once the walls are rattling is known, the Ear's chance of hearing the rattle is determined only by Rattle, so Ghost and Fruit do not need separate rows in the Ear table; that missing direct-link claim keeps the Ear table at only 2 numbers instead of rows for four combinations of parents. Likewise, once Rattle is known, Whiskers no longer need separate probabilities based on Ghost or Fruit, so the Whiskers table is reduced to 2 numbers rather than 8 full-combination rows. Overall, these missing arrows contribute to the network's 10 numbers instead of the 31 independent probabilities in the full joint table.
 
-(b)
+(b) P(Ear | Rattle) = 0.900 equals P(Ear | Rattle, Ghost) = 0.900, but P(Ear) = 0.179 differs from P(Ear | Ghost) = 0.823. When Rattle is known, the road Ghost -> Rattle -> Ear is blocked: Rattle has already been observed, so Ghost adds no information about Ear. When Rattle is not known, that road is open, and learning Ghost changes the likelihood of a rattle and therefore changes P(Ear).
 
 """
 

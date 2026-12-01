@@ -4,12 +4,12 @@ PART 3   Exact inference: enumeration and variable elimination   AIMA 4e §13.3
 Questions Q5, Q6 (32 points: 24 checked by the autograder, 8 written)
 
 YOUR TODO LIST FOR THIS PART (do them in order)
-    [ ] Task 3.1   write enumeration_ask()                 Q5   14 points
-    [ ] Task 3.2   write multiply()                        Q6   10 points (with 3.3)
-    [ ] Task 3.3   write sum_out()                         Q6
-    [ ] Task 3.4   run this file:      python part3_inference.py
+    [x] Task 3.1   write enumeration_ask()                 Q5   14 points
+    [x] Task 3.2   write multiply()                        Q6   10 points (with 3.3)
+    [x] Task 3.3   write sum_out()                         Q6
+    [x] Task 3.4   run this file:      python part3_inference.py
                    check your points:  python autograder.py -p 3      (goal: 24/24)
-    [ ] Task 3.5   write your answer in ANSWER_Q6           Q6    8 points (written)
+    [x] Task 3.5   write your answer in ANSWER_Q6           Q6    8 points (written)
     Part 3 uses your Part 2 joint_probability(), so finish Part 2 first.
 
 HOW TO FIND YOUR WORK
@@ -140,16 +140,27 @@ from part2_network import joint_probability
 def enumeration_ask(net, query, evidence):
     # TODO Task 3.1  Steps:
     #   1. hidden = [v for v in net if v != query and v not in evidence]
+    hidden = [v for v in net if v != query and v not in evidence]
+    totals = {}
+
     #   2. for q_value in (True, False):
-    #          total = 0.0
-    #          for values in itertools.product([True, False], repeat=len(hidden)):
-    #              story = dict(evidence)               a copy of the evidence
-    #              add the hidden values:               story.update(zip(hidden, values))
-    #              add the query value:                 story[query] = q_value
-    #              total += joint_probability(net, story)
-    #          remember total for q_value
+    for q_value in (True, False):
+        total = 0.0
+        #      for values in itertools.product([True, False], repeat=len(hidden)):
+        for values in itertools.product([True, False], repeat=len(hidden)):
+            #          story = dict(evidence)
+            story = dict(evidence)
+            #          story.update(zip(hidden, values))
+            story.update(zip(hidden, values))
+            #          story[query] = q_value
+            story[query] = q_value
+            #          total += joint_probability(net, story)
+            total += joint_probability(net, story)
+        totals[q_value] = total
+
     #   3. divide both totals by their sum and return {True: ..., False: ...}
-    raise NotImplementedError   # <-- TODO: delete this line and write your code here
+    z = totals[True] + totals[False]
+    return {True: totals[True] / z, False: totals[False] / z}
 
 
 # =============================================================================
@@ -198,25 +209,40 @@ def enumeration_ask(net, query, evidence):
 def multiply(f, g):
     # TODO Task 3.2  Steps:
     #   1. variables = f.variables + a tuple of the g.variables that are not in f.variables
-    #   2. table = {}
+    variables = f.variables + tuple(v for v in g.variables if v not in f.variables)
+    table = {}
+
     #   3. for values in itertools.product([True, False], repeat=len(variables)):
-    #   4.     a = dict(zip(variables, values))
-    #   5.     f_key = tuple(a[v] for v in f.variables)    and the same for g_key
-    #   6.     table[values] = f.table[f_key] * g.table[g_key]
+    for values in itertools.product([True, False], repeat=len(variables)):
+        #   4. a = dict(zip(variables, values))
+        a = dict(zip(variables, values))
+        #   5. f_key = tuple(a[v] for v in f.variables), g_key likewise
+        f_key = tuple(a[v] for v in f.variables)
+        g_key = tuple(a[v] for v in g.variables)
+        #   6. table[values] = f.table[f_key] * g.table[g_key]
+        table[values] = f.table[f_key] * g.table[g_key]
+
     #   7. return Factor(variables, table)
-    raise NotImplementedError   # <-- TODO: delete this line and write your code here
+    return Factor(variables, table)
 
 
 def sum_out(var, f):
     # TODO Task 3.3  Steps:
     #   1. i = f.variables.index(var)
+    i = f.variables.index(var)
     #   2. variables = f.variables[:i] + f.variables[i + 1:]
-    #   3. table = {}
-    #      for values, p in f.table.items():
-    #          key = values[:i] + values[i + 1:]
-    #          table[key] = table.get(key, 0.0) + p
+    variables = f.variables[:i] + f.variables[i + 1:]
+    table = {}
+
+    #   3. for values, p in f.table.items():
+    for values, p in f.table.items():
+        #          key = values[:i] + values[i + 1:]
+        key = values[:i] + values[i + 1:]
+        #          table[key] = table.get(key, 0.0) + p
+        table[key] = table.get(key, 0.0) + p
+
     #   4. return Factor(variables, table)
-    raise NotImplementedError   # <-- TODO: delete this line and write your code here
+    return Factor(variables, table)
 
 
 def elimination_ask(net, query, evidence, order=None):
@@ -270,9 +296,9 @@ def sum_out_all_but(query, f):
 #     rule of thumb would you use to pick an order?
 # =============================================================================
 ANSWER_Q6 = """
-(a)
+(a) P(Ghost | Ear, Whiskers) is 0.595, while P(Ghost | Ear, Whiskers, Fruit) is 0.260. Learning about the fruit lowers the ghost probability because Fruit is another independent explanation for the rattle: once it is known that a fruit is bouncing, the observed sensors are more likely explained by the fruit and less evidence is left for a ghost. The unobserved Rattle is the shared cause where this competition occurs, even though Ghost and Fruit were independent before evidence arrived.
 
-(b)
+(b) In the Energizer experiment, P(Glow1 | Seen2) was 0.4827 with both orders. Eliminating Energizer first made the largest factor contain 8,192 rows and take about 91.1 ms, while eliminating it last made the largest factor contain 8 rows and take about 0.6 ms. Eliminating Energizer first combines factors for all twelve glow variables, creating a very large table, so the rule of thumb is to eliminate variables with few neighbors or that are not evidence as late or minimally as possible—typically eliminate low-degree variables first and retain central variables until other variables have been eliminated.
 
 """
 
